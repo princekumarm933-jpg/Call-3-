@@ -3,151 +3,196 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PGN Secure Bridge - Ringtone & Video</title>
+    <title>PGN Secure Bridge - Video, Audio, Media & Chat</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        body { font-family: sans-serif; text-align: center; background: #0a0a0a; color: #00ff00; padding: 15px; margin: 0; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: monospace; background: #0a0a0a; color: #00ff00; padding: 15px; }
         
-        /* Top Right Profile Badge */
+        /* Top Profile Corner */
         .profile-corner {
-            position: absolute;
-            top: 15px;
-            right: 15px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: #1e1e1e;
-            border: 1px solid #00ff00;
-            padding: 5px 12px;
-            border-radius: 20px;
-            font-size: 0.85em;
-            cursor: pointer;
-            box-shadow: 0 0 5px rgba(0, 255, 0, 0.3);
+            position: fixed; top: 12px; right: 15px;
+            display: flex; align-items: center; gap: 8px;
+            background: #1e1e1e; border: 1px solid #00ff00;
+            padding: 6px 12px; border-radius: 20px;
+            font-size: 0.85em; cursor: pointer; z-index: 100;
         }
         .profile-icon {
-            width: 24px;
-            height: 24px;
-            background: #00ff00;
-            color: #000;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            font-size: 14px;
+            width: 22px; height: 22px; background: #00ff00; color: #000;
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-weight: bold;
         }
 
-        .container { border: 2px solid #00ff00; padding: 20px; border-radius: 15px; background: #111; max-width: 450px; margin: 60px auto 20px auto; }
-        .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
-        .id-btn { background: #222; color: #00ff00; border: 1px solid #00ff00; padding: 10px; cursor: pointer; border-radius: 5px; transition: 0.3s; }
-        .selected { background: #00ff00 !important; color: #000 !important; font-weight: bold; }
-        input { width: 90%; padding: 12px; margin: 10px 0; border: 1px solid #00ff00; background: #000; color: #00ff00; border-radius: 5px; }
-        .call-btn { width: 100%; padding: 15px; background: #00ff00; color: #000; border: none; font-weight: bold; cursor: pointer; border-radius: 5px; }
-        .hangup-btn { width: 100%; padding: 15px; background: #ff0000; color: #fff; border: none; font-weight: bold; cursor: pointer; display: none; margin-top: 10px; border-radius: 5px; }
-        #status { margin-top: 15px; color: cyan; font-weight: bold; }
-        .video-container { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
-        video { width: 100%; height: auto; border: 1px solid #00ff00; border-radius: 8px; background: #000; }
-        #local-video { height: 120px; object-fit: cover; }
+        .container { 
+            border: 2px solid #00ff00; padding: 20px; border-radius: 12px; 
+            background: #111; max-width: 500px; margin: 55px auto 20px auto; 
+        }
+
+        /* Controls & Inputs */
+        input[type="text"], input[type="file"] { 
+            width: 100%; padding: 10px; margin: 8px 0; 
+            border: 1px solid #00ff00; background: #000; 
+            color: #00ff00; border-radius: 5px; font-family: monospace;
+        }
+        button { 
+            width: 100%; padding: 10px; background: #00ff00; color: #000; 
+            border: none; font-weight: bold; cursor: pointer; 
+            border-radius: 5px; margin: 5px 0; 
+        }
+        button.audio-btn { background: #00ccff; color: #000; }
+        button.danger { background: #ff4444; color: #fff; }
+        button.delete-btn { background: #330000; color: #ff4444; border: 1px solid #ff4444; font-size: 0.8em; padding: 5px; }
+        
+        /* Contacts Section */
+        .contacts-bar { margin: 10px 0; text-align: left; }
+        .contact-chip {
+            display: inline-block; background: #222; border: 1px solid #444;
+            color: #00ff00; padding: 4px 8px; border-radius: 4px;
+            margin: 3px; font-size: 0.8em; cursor: pointer;
+        }
+        .contact-chip:hover { border-color: #00ff00; }
+
+        /* Video Call UI */
+        .video-container { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+        video { width: 100%; border: 1px solid #00ff00; border-radius: 6px; background: #000; }
+        #local-video { height: 90px; object-fit: cover; }
+
+        /* Sequential Chat History */
+        #chat-vault {
+            height: 200px; overflow-y: auto; background: #000;
+            border: 1px solid #333; padding: 10px; margin: 10px 0;
+            border-radius: 6px; display: flex; flex-direction: column; gap: 8px;
+        }
+        .msg { padding: 8px 10px; border-radius: 6px; max-width: 85%; font-size: 0.85em; word-break: break-all; }
+        .msg.sent { align-self: flex-end; background: #003300; border: 1px solid #00ff00; color: #fff; }
+        .msg.received { align-self: flex-start; background: #222; border: 1px solid #555; color: #00ff00; }
+        .msg img, .msg video { max-width: 100%; border-radius: 4px; margin-top: 5px; }
+
+        /* Media Box */
+        .media-box {
+            border: 1px dashed #00ff00; padding: 10px; margin: 10px 0;
+            border-radius: 6px; background: #141414; text-align: left;
+        }
+
+        #status { color: cyan; font-size: 0.85em; margin-bottom: 5px; }
     </style>
 </head>
 <body>
 
-    <div class="profile-corner" onclick="showProfileAlert()">
+    <div class="profile-corner" onclick="showProfileDetails()">
         <div class="profile-icon" id="userInitial">U</div>
         <span id="headerUserName">Loading...</span>
     </div>
 
     <div class="container">
         <h2>PGN Secure Bridge</h2>
-        <div id="current-id" style="color:yellow; margin-bottom:10px;">लोड हो रहा है...</div>
+        <div id="current-id" style="color: yellow; font-size: 0.85em; margin-bottom: 8px;">Connecting...</div>
+        <div id="status">System Standby</div>
 
-        <div class="id-grid" id="id-selector"></div>
+        <div class="contacts-bar">
+            <span style="font-size:0.8em; color:#888;">Saved Contacts:</span>
+            <div id="contactsList"></div>
+        </div>
 
-        <input type="text" id="remote-id" placeholder="सामने वाले की ID दर्ज करें">
+        <input type="text" id="remote-id" placeholder="Remote ID (e.g., IN-TG-PRINCE-8A1C)">
         
-        <button class="call-btn" id="call-btn" onclick="startCall()">START VIDEO CALL</button>
-        <button class="hangup-btn" id="hangup-btn" onclick="endCall()">HANG UP (कॉल काटें)</button>
-        
-        <div id="status">System Ready</div>
+        <div style="display: flex; gap: 5px;">
+            <button id="call-btn" onclick="startCall(true)">Video Call</button>
+            <button id="audio-call-btn" class="audio-btn" onclick="startCall(false)">Audio Call</button>
+        </div>
+        <button id="hangup-btn" class="danger" style="display:none;" onclick="endCall()">Hang Up (कॉल काटें)</button>
 
-        <div class="video-container">
+        <div class="video-container" id="videoBox" style="display:none;">
             <video id="remote-video" autoplay playsinline></video>
             <video id="local-video" autoplay playsinline muted></video>
+        </div>
+
+        <hr style="border: 1px solid #222; margin: 15px 0;">
+
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h3>Direct P2P Vault</h3>
+            <button class="delete-btn" style="width: auto;" onclick="clearCurrentChat()">Hard Delete Chat</button>
+        </div>
+        
+        <div id="chat-vault"></div>
+        
+        <div style="display: flex; gap: 5px;">
+            <input type="text" id="chat-input" placeholder="Type message..." onkeydown="if(event.key==='Enter') sendMessage()">
+            <button style="width: 30%;" onclick="sendMessage()">Send</button>
+        </div>
+
+        <div class="media-box">
+            <span style="font-size: 0.8em; color: #aaa;">Send Photo / Video:</span>
+            <input type="file" id="media-file-input" accept="image/*,video/*">
+            <button onclick="sendMediaFile()" style="background: cyan; color: #000;">Send Media</button>
         </div>
     </div>
 
     <script>
         let currentUser = null;
+        let peer = null;
+        let activeConnection = null;
+        let currentCall = null;
+        let localStream = null;
 
-        // 1. Route Guard & Profile Loader
-        (function checkAuth() {
-            const savedData = localStorage.getItem("permanent_device_identity");
-            if (!savedData) {
+        // 1. Audio System
+        const ringtone = new Audio("https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg");
+        ringtone.loop = true;
+
+        // 2. Auth & Route Guard
+        (function verifyAuthentication() {
+            const saved = localStorage.getItem("permanent_device_identity");
+            if (!saved) {
                 window.location.replace("login.html");
                 return;
             }
-            currentUser = JSON.parse(savedData);
-            
-            // UI अपडेट
+            currentUser = JSON.parse(saved);
             document.getElementById('headerUserName').innerText = currentUser.name;
             document.getElementById('userInitial').innerText = currentUser.name.charAt(0).toUpperCase();
         })();
 
-        function showProfileAlert() {
-            if (currentUser) {
-                alert(`Permanent Identity:\n\nName: ${currentUser.name}\nState: ${currentUser.state}\nUser ID: ${currentUser.id}`);
-            }
+        function showProfileDetails() {
+            alert(`Identity Ledger:\n\nName: ${currentUser.name}\nState: ${currentUser.state}\nDevice ID: ${currentUser.id}`);
         }
 
-        let peer = null;
-        let currentCall = null;
-        let localStream = null;
-
-        // Ringtone Audio System
-        const ringtone = new Audio("https://actions.google.com/sounds/v1/alarms/digital_watch_alarm_long.ogg");
-        ringtone.loop = true;
-
-        function playRingtone() {
-            ringtone.play().catch(e => console.log("Audio play error:", e));
-        }
-
-        function stopRingtone() {
-            ringtone.pause();
-            ringtone.currentTime = 0;
-        }
-
-        // ऑटो-इनिशियलाइज़ (अपनी स्थायी ID के साथ Peer जोड़ना)
+        // 3. Initialize PeerJS with Permanent ID
         window.addEventListener('DOMContentLoaded', () => {
-            if (currentUser && currentUser.id) {
-                initPeer(currentUser.id);
-            }
-        });
+            if (!currentUser) return;
 
-        function initPeer(id) {
-            if (peer) peer.destroy();
-            
-            peer = new Peer(id);
+            peer = new Peer(currentUser.id);
 
-            peer.on('open', (assignedId) => {
-                document.getElementById('current-id').innerText = "आपकी ID: " + assignedId;
-                document.getElementById('status').innerText = "Online & Ready";
+            peer.on('open', (id) => {
+                document.getElementById('current-id').innerText = "Your ID: " + id;
+                document.getElementById('status').innerText = "Node Online";
+                renderContacts();
             });
 
+            // Incoming Data Connection (Chat & Media)
+            peer.on('connection', (conn) => {
+                setupDataConnection(conn);
+            });
+
+            // Incoming Media Call (Audio/Video)
             peer.on('call', async (call) => {
-                playRingtone();
+                ringtone.play().catch(() => {});
+                const isVideoCall = call.options && call.options.metadata && call.options.metadata.isVideo;
+                const callType = isVideoCall ? "Video" : "Audio";
                 
-                const accept = confirm("Incoming Video Call from " + call.peer + "... Accept?");
-                stopRingtone();
+                const accept = confirm(`Incoming ${callType} Call from ${call.peer}... Accept?`);
+                ringtone.pause();
+                ringtone.currentTime = 0;
 
                 if (accept) {
                     try {
-                        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-                        document.getElementById('local-video').srcObject = localStream;
+                        localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideoCall });
+                        if (isVideoCall) {
+                            document.getElementById('local-video').srcObject = localStream;
+                            document.getElementById('videoBox').style.display = "flex";
+                        }
                         call.answer(localStream);
-                        setupCallUI(call);
+                        setupCallHandlers(call, isVideoCall);
                     } catch (err) {
-                        alert("Camera/Mic Access Denied!");
-                        console.error(err);
+                        alert("Access Denied: Camera/Mic Error");
                     }
                 } else {
                     call.close();
@@ -155,39 +200,219 @@
             });
 
             peer.on('error', (err) => {
-                stopRingtone();
-                alert("PeerJS Error: " + err.type);
-                document.getElementById('status').innerText = "Error: " + err.type;
+                ringtone.pause();
+                document.getElementById('status').innerText = "Peer Error: " + err.type;
             });
-        }
+        });
 
-        async function startCall() {
-            const rId = document.getElementById('remote-id').value.trim();
-            if (!rId || !peer) return alert("सामने वाले की ID दर्ज करें");
-
-            try {
-                localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
-                document.getElementById('local-video').srcObject = localStream;
-                
-                playRingtone();
-                
-                const call = peer.call(rId, localStream);
-                setupCallUI(call);
-            } catch (err) {
-                stopRingtone();
-                alert("Camera/Mic Error: " + err.message);
+        // 4. Contact Ledger Logic
+        function saveContact(remoteId) {
+            let contacts = JSON.parse(localStorage.getItem("pgn_contacts") || "{}");
+            if (!contacts[remoteId]) {
+                const parts = remoteId.split('-');
+                const name = parts[2] || "Node";
+                const state = parts[1] || "--";
+                contacts[remoteId] = { name, state, timestamp: Date.now() };
+                localStorage.setItem("pgn_contacts", JSON.stringify(contacts));
+                renderContacts();
             }
         }
 
-        function setupCallUI(call) {
+        function renderContacts() {
+            const listDiv = document.getElementById("contactsList");
+            const contacts = JSON.parse(localStorage.getItem("pgn_contacts") || "{}");
+            listDiv.innerHTML = "";
+            
+            Object.keys(contacts).forEach(id => {
+                const btn = document.createElement("span");
+                btn.className = "contact-chip";
+                btn.innerText = `${contacts[id].name} (${contacts[id].state})`;
+                btn.onclick = () => {
+                    document.getElementById('remote-id').value = id;
+                    loadChatHistory(id);
+                };
+                listDiv.appendChild(btn);
+            });
+        }
+
+        // 5. P2P Data Messaging, Media & Deletion
+        function setupDataConnection(conn) {
+            activeConnection = conn;
+            saveContact(conn.peer);
+
+            conn.on('open', () => {
+                document.getElementById('status').innerText = "Connected to: " + conn.peer;
+                loadChatHistory(conn.peer);
+            });
+
+            conn.on('data', (data) => {
+                if (data.type === "CHAT_MSG") {
+                    appendPayloadToStorage(conn.peer, { type: "text", content: data.text }, "received");
+                    renderItemUI({ type: "text", content: data.text }, "received");
+                } else if (data.type === "MEDIA_FILE") {
+                    appendPayloadToStorage(conn.peer, { type: data.fileType, content: data.data }, "received");
+                    renderItemUI({ type: data.fileType, content: data.data }, "received");
+                } else if (data.type === "FORCE_DELETE") {
+                    // Zero-Backup True Deletion
+                    localStorage.removeItem(`chat_vault_${data.senderId}`);
+                    if (document.getElementById('remote-id').value.trim() === data.senderId) {
+                        document.getElementById("chat-vault").innerHTML = "";
+                    }
+                    document.getElementById('status').innerText = "Chat Vault Erased by Peer";
+                }
+            });
+
+            conn.on('close', () => {
+                document.getElementById('status').innerText = "P2P Data Channel Closed";
+            });
+        }
+
+        function ensureConnection(callback) {
+            const rId = document.getElementById('remote-id').value.trim();
+            if (!rId) {
+                alert("Remote ID आवश्यक है");
+                return;
+            }
+            saveContact(rId);
+
+            if (!activeConnection || activeConnection.peer !== rId || !activeConnection.open) {
+                activeConnection = peer.connect(rId);
+                activeConnection.on('open', () => {
+                    setupDataConnection(activeConnection);
+                    callback();
+                });
+            } else {
+                callback();
+            }
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            ensureConnection(() => {
+                activeConnection.send({ type: "CHAT_MSG", text: text });
+                appendPayloadToStorage(activeConnection.peer, { type: "text", content: text }, "sent");
+                renderItemUI({ type: "text", content: text }, "sent");
+                input.value = "";
+            });
+        }
+
+        function sendMediaFile() {
+            const fileInput = document.getElementById('media-file-input');
+            const file = fileInput.files[0];
+            if (!file) return alert("कृपया फोटो या वीडियो चुनें");
+
+            ensureConnection(() => {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const isImg = file.type.startsWith("image/");
+                    const mediaPayload = {
+                        type: "MEDIA_FILE",
+                        fileType: isImg ? "image" : "video",
+                        data: event.target.result
+                    };
+
+                    activeConnection.send(mediaPayload);
+                    appendPayloadToStorage(activeConnection.peer, { type: mediaPayload.fileType, content: mediaPayload.data }, "sent");
+                    renderItemUI({ type: mediaPayload.fileType, content: mediaPayload.data }, "sent");
+                    fileInput.value = "";
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function clearCurrentChat() {
+            const rId = document.getElementById('remote-id').value.trim();
+            if (!rId) return alert("Remote ID चुनें जिसकी चैट डिलीट करनी है");
+
+            localStorage.removeItem(`chat_vault_${rId}`);
+            document.getElementById("chat-vault").innerHTML = "";
+
+            if (activeConnection && activeConnection.open) {
+                activeConnection.send({ type: "FORCE_DELETE", senderId: currentUser.id });
+            }
+            alert("चैट दोनों डिवाइस से पूरी तरह मिटा (Zeroized) दी गई है।");
+        }
+
+        function appendPayloadToStorage(peerId, payloadObj, direction) {
+            const storageKey = `chat_vault_${peerId}`;
+            let history = JSON.parse(localStorage.getItem(storageKey) || "[]");
+            history.push({ payload: payloadObj, direction, time: Date.now() });
+            localStorage.setItem(storageKey, JSON.stringify(history));
+        }
+
+        function loadChatHistory(peerId) {
+            const chatBox = document.getElementById("chat-vault");
+            chatBox.innerHTML = "";
+            const storageKey = `chat_vault_${peerId}`;
+            const history = JSON.parse(localStorage.getItem(storageKey) || "[]");
+            
+            history.forEach(item => {
+                renderItemUI(item.payload, item.direction);
+            });
+        }
+
+        function renderItemUI(payload, direction) {
+            const chatBox = document.getElementById("chat-vault");
+            const bubble = document.createElement("div");
+            bubble.className = `msg ${direction}`;
+
+            if (payload.type === "text") {
+                bubble.innerText = payload.content;
+            } else if (payload.type === "image") {
+                const img = document.createElement("img");
+                img.src = payload.content;
+                bubble.appendChild(img);
+            } else if (payload.type === "video") {
+                const vid = document.createElement("video");
+                vid.src = payload.content;
+                vid.controls = true;
+                bubble.appendChild(vid);
+            }
+
+            chatBox.appendChild(bubble);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // 6. Video & Audio Call Engine
+        async function startCall(isVideo) {
+            const rId = document.getElementById('remote-id').value.trim();
+            if (!rId || !peer) return alert("Remote User ID आवश्यक है");
+
+            saveContact(rId);
+
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: isVideo });
+                if (isVideo) {
+                    document.getElementById('local-video').srcObject = localStream;
+                    document.getElementById('videoBox').style.display = "flex";
+                } else {
+                    document.getElementById('videoBox').style.display = "none";
+                }
+
+                ringtone.play().catch(() => {});
+                const call = peer.call(rId, localStream, { metadata: { isVideo: isVideo } });
+                setupCallHandlers(call, isVideo);
+            } catch (err) {
+                ringtone.pause();
+                alert("Media Access Denied: " + err.message);
+            }
+        }
+
+        function setupCallHandlers(call, isVideo) {
             currentCall = call;
             document.getElementById('call-btn').style.display = "none";
+            document.getElementById('audio-call-btn').style.display = "none";
             document.getElementById('hangup-btn').style.display = "block";
-            document.getElementById('status').innerText = "Calling / Ringing...";
+            document.getElementById('status').innerText = isVideo ? "Video Calling..." : "Audio Calling...";
 
             call.on('stream', (remoteStream) => {
-                stopRingtone();
-                document.getElementById('status').innerText = "Call Connected";
+                ringtone.pause();
+                ringtone.currentTime = 0;
+                document.getElementById('status').innerText = isVideo ? "Video Call Active" : "Audio Call Active";
+                
                 const remoteVideo = document.getElementById('remote-video');
                 remoteVideo.srcObject = remoteStream;
             });
@@ -197,19 +422,23 @@
         }
 
         function endCall() {
-            stopRingtone();
+            ringtone.pause();
+            ringtone.currentTime = 0;
 
             if (currentCall) currentCall.close();
             if (localStream) {
                 localStream.getTracks().forEach(track => track.stop());
             }
-            
+
             document.getElementById('call-btn').style.display = "block";
+            document.getElementById('audio-call-btn').style.display = "block";
             document.getElementById('hangup-btn').style.display = "none";
-            document.getElementById('status').innerText = "Call Disconnected";
+            document.getElementById('videoBox').style.display = "none";
+            document.getElementById('status').innerText = "Call Terminated";
             document.getElementById('remote-video').srcObject = null;
             document.getElementById('local-video').srcObject = null;
         }
     </script>
 </body>
-</html>
+    </html>
+    
