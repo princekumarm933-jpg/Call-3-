@@ -6,8 +6,38 @@
     <title>PGN Secure Bridge - Ringtone & Video</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        body { font-family: sans-serif; text-align: center; background: #0a0a0a; color: #00ff00; padding: 15px; }
-        .container { border: 2px solid #00ff00; padding: 20px; border-radius: 15px; background: #111; max-width: 450px; margin: auto; }
+        body { font-family: sans-serif; text-align: center; background: #0a0a0a; color: #00ff00; padding: 15px; margin: 0; }
+        
+        /* Top Right Profile Badge */
+        .profile-corner {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #1e1e1e;
+            border: 1px solid #00ff00;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            cursor: pointer;
+            box-shadow: 0 0 5px rgba(0, 255, 0, 0.3);
+        }
+        .profile-icon {
+            width: 24px;
+            height: 24px;
+            background: #00ff00;
+            color: #000;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .container { border: 2px solid #00ff00; padding: 20px; border-radius: 15px; background: #111; max-width: 450px; margin: 60px auto 20px auto; }
         .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 15px 0; }
         .id-btn { background: #222; color: #00ff00; border: 1px solid #00ff00; padding: 10px; cursor: pointer; border-radius: 5px; transition: 0.3s; }
         .selected { background: #00ff00 !important; color: #000 !important; font-weight: bold; }
@@ -22,13 +52,18 @@
 </head>
 <body>
 
+    <div class="profile-corner" onclick="showProfileAlert()">
+        <div class="profile-icon" id="userInitial">U</div>
+        <span id="headerUserName">Loading...</span>
+    </div>
+
     <div class="container">
         <h2>PGN Secure Bridge</h2>
-        <div id="current-id" style="color:yellow; margin-bottom:10px;">अपनी ID चुनें</div>
+        <div id="current-id" style="color:yellow; margin-bottom:10px;">लोड हो रहा है...</div>
 
         <div class="id-grid" id="id-selector"></div>
 
-        <input type="text" id="remote-id" placeholder="सामने वाले की ID (e.g. pgn-user-2)">
+        <input type="text" id="remote-id" placeholder="सामने वाले की ID दर्ज करें">
         
         <button class="call-btn" id="call-btn" onclick="startCall()">START VIDEO CALL</button>
         <button class="hangup-btn" id="hangup-btn" onclick="endCall()">HANG UP (कॉल काटें)</button>
@@ -42,6 +77,28 @@
     </div>
 
     <script>
+        let currentUser = null;
+
+        // 1. Route Guard & Profile Loader
+        (function checkAuth() {
+            const savedData = localStorage.getItem("permanent_device_identity");
+            if (!savedData) {
+                window.location.replace("login.html");
+                return;
+            }
+            currentUser = JSON.parse(savedData);
+            
+            // UI अपडेट
+            document.getElementById('headerUserName').innerText = currentUser.name;
+            document.getElementById('userInitial').innerText = currentUser.name.charAt(0).toUpperCase();
+        })();
+
+        function showProfileAlert() {
+            if (currentUser) {
+                alert(`Permanent Identity:\n\nName: ${currentUser.name}\nState: ${currentUser.state}\nUser ID: ${currentUser.id}`);
+            }
+        }
+
         let peer = null;
         let currentCall = null;
         let localStream = null;
@@ -59,25 +116,20 @@
             ringtone.currentTime = 0;
         }
 
-        const grid = document.getElementById('id-selector');
-        for(let i=1; i<=10; i++) {
-            let btn = document.createElement('button');
-            btn.className = 'id-btn';
-            btn.innerText = `User-${i}`;
-            btn.onclick = () => initPeer(`pgn-user-${i}`, btn);
-            grid.appendChild(btn);
-        }
+        // ऑटो-इनिशियलाइज़ (अपनी स्थायी ID के साथ Peer जोड़ना)
+        window.addEventListener('DOMContentLoaded', () => {
+            if (currentUser && currentUser.id) {
+                initPeer(currentUser.id);
+            }
+        });
 
-        function initPeer(id, btn) {
-            if(peer) peer.destroy();
-            
-            document.querySelectorAll('.id-btn').forEach(b => b.classList.remove('selected'));
-            btn.classList.add('selected');
+        function initPeer(id) {
+            if (peer) peer.destroy();
             
             peer = new Peer(id);
 
-            peer.on('open', (id) => {
-                document.getElementById('current-id').innerText = "आपकी ID: " + id;
+            peer.on('open', (assignedId) => {
+                document.getElementById('current-id').innerText = "आपकी ID: " + assignedId;
                 document.getElementById('status').innerText = "Online & Ready";
             });
 
@@ -110,8 +162,8 @@
         }
 
         async function startCall() {
-            const rId = document.getElementById('remote-id').value;
-            if(!rId || !peer) return alert("पहले अपनी ID चुनें और फिर सामने वाले की ID डालें");
+            const rId = document.getElementById('remote-id').value.trim();
+            if (!rId || !peer) return alert("सामने वाले की ID दर्ज करें");
 
             try {
                 localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
